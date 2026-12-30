@@ -84,3 +84,44 @@ edit('SourceFiles/ui/chat/chat.style',{'msgMaxWidth: 430px;':'msgMaxWidth: 480px
 edit('SourceFiles/info/info.style',{'topBarHeight: 54px;':'topBarHeight: 50px;'})
 edit('lib_ui/ui/layers/layers.style',{'boxRadius: 8px;':'boxRadius: 14px;'})
 edit('lib_ui/ui/widgets/widgets.style',{'buttonRadius: 4px;':'buttonRadius: 9px;'})
+
+edit('SourceFiles/dialogs/dialogs.style',{
+    'dialogsRowHeight: 70px;':'''dialogsRowHeight: 70px;
+macTabInset: 4px;
+macTabHeight: 48px;
+macTabBottom: 64px;
+macTabMargins: 40px;
+macTabMaxWidth: 500px;
+macTabMinWidth: 208px;'''})
+edit('SourceFiles/dialogs/dialogs_widget.h',{
+    'object_ptr<Ui::RpWidget> _searchControls;':'QWidget *_macTabs = nullptr;\n\tobject_ptr<Ui::RpWidget> _searchControls;'})
+edit('SourceFiles/dialogs/dialogs_widget.cpp',{
+    'namespace Dialogs {\nnamespace {':(here/'tabs.inc').read_text('utf8'),
+    '\tsetupMainMenuToggle();':'''	setupMainMenuToggle();
+	if (_layout == Layout::Main) {
+		const auto tabs = new MacTabBar(this);
+		_macTabs = tabs;
+		tabs->addTab(st::menuIconUserShow, tr::lng_menu_contacts(tr::now), false, [=] {
+			controller->show(PrepareContactsBox(controller));
+		});
+		tabs->addTab(st::menuIconPhone, tr::lng_menu_calls(tr::now), false, [=] {
+			::Calls::ShowCallsBox(controller);
+		});
+		tabs->addTab(st::menuIconChats, tr::lng_filters_all(tr::now), true, [this] {
+			cancelSearch({});
+			scrollToDefault(true);
+		});
+		tabs->addTab(st::menuIconSettings, tr::lng_menu_settings(tr::now), false, [=] {
+			controller->showSettings();
+		});
+	}''',
+    'auto bottomSkip = 0;':'''auto bottomSkip = 0;
+	if (_macTabs) {
+		const auto w = std::min(int(st::macTabMaxWidth), width() - st::macTabMargins);
+		const auto visible = w >= st::macTabMinWidth && height() > 3 * st::macTabBottom;
+		_macTabs->setVisible(visible);
+		if (visible) {
+			bottomSkip = st::macTabBottom;
+			_macTabs->setGeometry((width() - w) / 2, height() - bottomSkip, w, st::macTabHeight);
+		}
+	}'''})
