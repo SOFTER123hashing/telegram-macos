@@ -12,7 +12,7 @@ jobs:
     strategy:
       matrix:
         arch: [x64]
-        generator: [""]
+        generator: ["Ninja Multi-Config"]
     env:
       UPLOAD_ARTIFACT: "true"
       ONLY_CACHE: "false"
@@ -172,7 +172,10 @@ jobs:
           %TDESKTOP_BUILD_DEFINE%
 
           if errorlevel 1 exit /b 1
-          cmake --build ..\out --config Debug --parallel
+          cmake --build ..\out --config Debug --parallel 3
+          if not errorlevel 1 exit /b 0
+          echo Retrying with a single compiler process
+          cmake --build ..\out --config Debug --parallel 1
 
       - name: Move artifact.
         if: (env.UPLOAD_ARTIFACT == 'true') || (github.ref == 'refs/heads/nightly')
@@ -186,7 +189,8 @@ jobs:
         name: Upload artifact.
         if: (env.UPLOAD_ARTIFACT == 'true') || (github.ref == 'refs/heads/nightly')
         with:
-          name: ${{ env.ARTIFACT_NAME }}
+          name: Telegram-x64
           path: artifact\
           retention-days: 14
+
 
